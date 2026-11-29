@@ -1,9 +1,9 @@
 {
   "image": "ghcr.io/andre-motta/tongs-rpm-builder",
-  "digest": "sha256:3aa7191cc180cbff364f0e0ad0dd93cd36e44af9e1cd546e1bd6ea3e5e08c55e",
-  "tag": "fedora44-20261122-db4e742d7df6",
-  "base_digest": "sha256:4f9a6c2f1eef83984ab0a2365fa99b3c080b0b028a02884c42f74ef8cb39e2fc",
-  "source_commit": "db4e742d7df6dfa737fffaa2f1cfdbffeb18ccb2",
-  "run_id": 44986187343,
-  "run_url": "https://github.com/andre-motta/tongs/actions/runs/44986187343"
+  "digest": "sha256:d930d27a0185e2673a10b1fc3e2bfcce764aa785ffce893dedb0d125d94a89e2",
+  "tag": "fedora44-20261129-5a1930bae60a",
+  "base_digest": "sha256:c1e457a3c398b0d7b12d060ad86ad52bab714a17faecc907deb1262fb2b72d98",
+  "source_commit": "5a1930bae60a874bfad454fb5a2bef3b96c421b1",
+  "run_id": 46225917626,
+  "run_url": "https://github.com/andre-motta/tongs/actions/runs/46225917626"
 }

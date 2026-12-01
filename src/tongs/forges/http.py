@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import ssl
 import time
 from collections import deque
 from collections.abc import AsyncIterator, Callable
@@ -191,6 +192,22 @@ class RefreshingTokenAuth(httpx.Auth):
         yield request
 
 
+def forge_ssl_context() -> ssl.SSLContext:
+    """Return a TLS context that trusts certifi and the system trust store.
+
+    httpx verifies against the certifi bundle alone, which lacks the private
+    certificate authorities self-hosted forges often use (for example a
+    company root CA installed on its laptops). The forge CLIs (gh, glab) trust
+    the system store, so a host they reach would fail here with "certificate
+    verify failed". The system CAs are added on top of certifi so a machine
+    with an empty or missing system store still trusts the public forges.
+    ``SSL_CERT_FILE`` and ``SSL_CERT_DIR`` still apply, as they do in httpx.
+    """
+    context = httpx.create_ssl_context()
+    context.load_default_certs(ssl.Purpose.SERVER_AUTH)
+    return context
+
+
 def create_client(
     base_url: str,
     token: str,
@@ -217,6 +234,7 @@ def create_client(
         headers=headers,
         timeout=timeout,
         follow_redirects=True,
+        verify=forge_ssl_context(),
     )
     if limiter is not None:
         limiter.install(client)

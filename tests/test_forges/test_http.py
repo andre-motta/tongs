@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import ssl
 import time
 from email.utils import formatdate
 
@@ -25,6 +26,7 @@ from tongs.forges.http import (
     HostRequestLimiter,
     RefreshingTokenAuth,
     create_client,
+    forge_ssl_context,
     map_http_error,
     paginate,
     request,
@@ -719,3 +721,31 @@ class TestCreateClient:
         )
         assert "Authorization" not in client.headers
         assert isinstance(client.auth, RefreshingTokenAuth)
+
+
+class TestForgeSslContext:
+    def test_adds_the_system_trust_store_to_the_httpx_defaults(self, monkeypatch):
+        """Hosts signed by a CA only the system trusts (such as a company
+        root CA) verify, while certifi still covers the public forges."""
+        loaded: list[ssl.Purpose] = []
+
+        class _RecordingContext:
+            def load_default_certs(self, purpose: ssl.Purpose) -> None:
+                loaded.append(purpose)
+
+        base = _RecordingContext()
+        monkeypatch.setattr(http.httpx, "create_ssl_context", lambda: base)
+
+        assert forge_ssl_context() is base
+        assert loaded == [ssl.Purpose.SERVER_AUTH]
+
+    def test_keeps_certificate_and_hostname_verification_on(self):
+        context = forge_ssl_context()
+        assert context.verify_mode == ssl.CERT_REQUIRED
+        assert context.check_hostname is True
+
+    def test_create_client_verifies_with_the_forge_context(self, monkeypatch):
+        context = ssl.create_default_context()
+        monkeypatch.setattr(http, "forge_ssl_context", lambda: context)
+        client = create_client("https://gitlab.example.com/api/v4", "tok")
+        assert client._transport._pool._ssl_context is context

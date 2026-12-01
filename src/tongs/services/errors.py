@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ssl
 from dataclasses import dataclass
 from enum import Enum
 
@@ -117,6 +118,13 @@ def translate_error(
             "The forge rejected this request as invalid.",
             details=details,
         )
+    if isinstance(error, NetworkError) and _caused_by_certificate_failure(error):
+        return ServiceError(
+            ServiceErrorCode.NETWORK_UNAVAILABLE,
+            "The forge's TLS certificate could not be verified. Install its "
+            "certificate authority in the system trust store or set SSL_CERT_FILE.",
+            details=details,
+        )
     if isinstance(error, NetworkError):
         return ServiceError(
             ServiceErrorCode.NETWORK_UNAVAILABLE,
@@ -148,6 +156,18 @@ def translate_error(
         "The operation failed.",
         details=details,
     )
+
+
+def _caused_by_certificate_failure(error: BaseException) -> bool:
+    """Return whether a TLS certificate check failure is in ``error``'s chain."""
+    seen: set[int] = set()
+    current: BaseException | None = error
+    while current is not None and id(current) not in seen:
+        if isinstance(current, ssl.SSLCertVerificationError):
+            return True
+        seen.add(id(current))
+        current = current.__cause__ or current.__context__
+    return False
 
 
 __all__ = ["ServiceError", "ServiceErrorCode", "translate_error"]

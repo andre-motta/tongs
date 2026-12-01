@@ -1,14 +1,14 @@
 ---
 title: Known issues
-description: "Defects known in tongs 1.1.1, what you will see, and the release each fix is planned for."
+description: "Defects known in tongs 1.1.2, what you will see, and the release each fix is planned for."
 ---
 
-These defects are known in tongs 1.1.1.
+These defects are known in tongs 1.1.2.
 Each entry links to the issue that tracks the fix and names the milestone it is
 planned for, or says it is not yet scheduled. Milestones can move; the issue
 always has the current plan.
-Defects fixed in 1.1.1 are listed in the
-[1.1.1 release notes](/releases/v1.1.1/).
+Defects fixed in 1.1.2 are listed in the
+[1.1.2 release notes](/releases/v1.1.2/).
 
 [Troubleshooting](/desktop/troubleshooting/) covers desktop recovery states and
 launch problems that have a workaround today.

@@ -4,8 +4,8 @@
 // words cannot drift apart.
 
 export const site = {
-  version: 'v1.1.1',
-  released: '2026-10-10',
+  version: 'v1.1.2',
+  released: '2026-12-01',
   repo: 'https://github.com/andre-motta/tongs',
   pypi: 'https://pypi.org/project/tongs/',
   license: 'https://github.com/andre-motta/tongs/blob/main/LICENSE',
@@ -145,6 +145,7 @@ export const groups = [
     blurb: 'Releases, known issues and how to contribute.',
     items: [
       { label: 'Releases', slug: 'releases' },
+      { label: 'v1.1.2', slug: 'releases/v1.1.2' },
       { label: 'v1.1.1', slug: 'releases/v1.1.1' },
       { label: 'v1.1.0', slug: 'releases/v1.1.0' },
       { label: 'v1.0.5', slug: 'releases/v1.0.5' },
@@ -249,7 +250,7 @@ export const footerColumns = [
   {
     title: 'releases',
     links: [
-      { label: 'v1.1.1 notes', href: href('releases/v1.1.1') },
+      { label: 'v1.1.2 notes', href: href('releases/v1.1.2') },
       { label: 'Known issues', href: href('releases/known-issues') },
       { label: 'Contributing', href: href('contributing') },
     ],

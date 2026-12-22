@@ -146,8 +146,8 @@ class RepoListScreen(Screen):
         return rows
 
     def _set_columns(self, table: DataTable, rows: list[_RepoRow]) -> None:
-        """Add the columns, with a host column once more than two hosts show."""
-        show_host = len({row.hostname for row in rows if row.hostname}) > 2
+        """Add the columns, with a host column once more than one hosts show."""
+        show_host = len({row.hostname for row in rows if row.hostname}) > 1
         if show_host == self._show_host:
             return
         self._show_host = show_host
@@ -211,7 +211,7 @@ class RepoListScreen(Screen):
         shown = len(filtered)
         sort_label = f"[dim]sort:{self._sort_key}[/]"
         if shown == total:
-            status.update(
+                status.update(
                 f"[dim]{total} repositories[/]  [bold][{filter_label}][/]  {sort_label}"
             )
         else:

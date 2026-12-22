@@ -111,6 +111,8 @@ class InboxScreen(Screen):
     """
 
     DEFAULT_CSS = """
+    InboxScreen #reviews-status,
+    InboxScreen #my-mrs-status,
     InboxScreen #all-open-status {
         height: 1;
         background: $accent 15%;
@@ -167,8 +169,10 @@ class InboxScreen(Screen):
         yield tongs_header(self.app)
         with TabbedContent(initial="reviews"):
             with TabPane("My Reviews", id="reviews"):
+                yield Static("", id="reviews-status")
                 yield MRTable(id="reviews-table")
             with TabPane("My MRs", id="my-mrs"):
+                yield Static("", id="my-mrs-status")
                 yield MRTable(id="my-mrs-table")
             with TabPane("All Open", id="all-open"):
                 yield Static("", id="all-open-status")
@@ -428,6 +432,7 @@ class InboxScreen(Screen):
         try:
             if not self.scoped_repository and not self.app.repos:
                 table.clear()
+                self._set_tab_status("reviews", "")
                 return
             await self._load_page(
                 table, "reviews", ReviewScope.MY_REVIEWS, "Reviews", fresh=fresh
@@ -446,6 +451,7 @@ class InboxScreen(Screen):
         try:
             if not self.scoped_repository and not self.app.repos:
                 table.clear()
+                self._set_tab_status("my-mrs", "")
                 return
             await self._load_page(
                 table, "my-mrs", ReviewScope.MY_MRS, "My MRs", fresh=fresh
@@ -730,6 +736,13 @@ class InboxScreen(Screen):
         self._highlighted[table.id or ""] = key
         table.move_cursor(row=table.get_row_index(key))
 
+    def _set_tab_status(self, tab_id: str, text: str) -> None:
+        """Show ``text`` on a personal tab status line, or clear it when empty."""
+        with suppress(NoMatches):
+            self.query_one(f"#{tab_id}-status", Static).update(
+                f"[dim]{escape(text)}[/]" if text else ""
+            )
+
     def _set_all_open_status(self, text: str) -> None:
         """Show ``text`` on the All Open status line, with any rate limit."""
         self._all_open_status_text = text
@@ -1003,6 +1016,12 @@ class InboxScreen(Screen):
                 if hostname:
                     self._on_rate_limited(tab_id, hostname)
             else:
+                self._set_tab_status(
+                    tab_id,
+                    f"Showing earlier results: {error.message}"
+                    if table.row_count
+                    else f"Could not load: {error.message}. Press Ctrl+R to retry.",
+                )
                 self.notify(
                     f"{label}: {error.message}", severity="warning", markup=False
                 )
@@ -1017,8 +1036,20 @@ class InboxScreen(Screen):
             table.merge_mrs(
                 summaries, self.app.config.ascii_mode, replace=True, ci_pending=True
             )
+            self._set_tab_status(tab_id, "" if summaries else "No open MRs here")
             self._want_ci(tab_id, summaries, fresh=fresh)
         else:
+            non_rate_limited = [
+                f for f in page.failures if f.code is not ServiceErrorCode.RATE_LIMITED
+            ]
+            if non_rate_limited:
+                reason = _failure_details(non_rate_limited)
+                self._set_tab_status(
+                    tab_id,
+                    f"Showing earlier results: {reason}"
+                    if table.row_count
+                    else f"Could not load: {reason}. Press Ctrl+R to retry.",
+                )
             self._update_ci_window(tab_id)
         self._notify_failures(tab_id, label, page.items, page.failures)
 

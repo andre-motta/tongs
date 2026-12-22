@@ -1000,3 +1000,69 @@ async def test_ci_lookup_goes_through_the_session_with_the_listed_head(
         (ReviewRef(ref, 7), "sha-7", False),
         (ReviewRef(ref, 7), "sha-7", True),
     ]
+
+
+def _reviews_status_text(app: TongsApp) -> str:
+    return str(app.screen.query_one("#reviews-status").render())
+
+
+@pytest.mark.asyncio
+async def test_empty_inbox_shows_no_open_mrs_status(tmp_path: Path) -> None:
+    host = ForgeHost("github.com", ForgeType.GITHUB, "https://api.github.com")
+    client = MockForgeClient(host, [])
+    app, _session, _cache = make_app(
+        tmp_path, [make_repo(tmp_path)], MockForgeRegistry({"github.com": client})
+    )
+
+    async with app.run_test(notifications=True):
+        await settle(app)
+        assert app.screen.query_one("#reviews-table", MRTable).row_count == 0
+        assert _reviews_status_text(app) == "No open MRs here"
+
+
+@pytest.mark.asyncio
+async def test_failed_inbox_initial_load_shows_could_not_load_status(
+    tmp_path: Path,
+) -> None:
+    host = ForgeHost("github.com", ForgeType.GITHUB, "https://api.github.com")
+    client = MockForgeClient(host, [make_summary(host)])
+    client.error = NetworkError("private transport detail")
+    app, _session, _cache = make_app(
+        tmp_path, [make_repo(tmp_path)], MockForgeRegistry({"github.com": client})
+    )
+
+    async with app.run_test(notifications=True):
+        await settle(app)
+        assert app.screen.query_one("#reviews-table", MRTable).row_count == 0
+        status = _reviews_status_text(app)
+        assert status.startswith("Could not load:")
+        assert status.endswith("Press Ctrl+R to retry.")
+        assert "[dim]" not in status
+
+
+@pytest.mark.asyncio
+async def test_failed_inbox_refresh_shows_earlier_results_and_clears_on_recovery(
+    tmp_path: Path,
+) -> None:
+    host = ForgeHost("github.com", ForgeType.GITHUB, "https://api.github.com")
+    client = MockForgeClient(host, [make_summary(host)])
+    app, _session, _cache = make_app(
+        tmp_path, [make_repo(tmp_path)], MockForgeRegistry({"github.com": client})
+    )
+
+    async with app.run_test(notifications=True):
+        await settle(app)
+        assert app.screen.query_one("#reviews-table", MRTable).row_count == 1
+        assert _reviews_status_text(app) == ""
+
+        client.error = NetworkError("private transport detail")
+        cast(InboxScreen, app.screen).action_refresh()
+        await settle(app)
+        assert app.screen.query_one("#reviews-table", MRTable).row_count == 1
+        assert _reviews_status_text(app).startswith("Showing earlier results:")
+
+        client.error = None
+        cast(InboxScreen, app.screen).action_refresh()
+        await settle(app)
+        assert app.screen.query_one("#reviews-table", MRTable).row_count == 1
+        assert _reviews_status_text(app) == ""

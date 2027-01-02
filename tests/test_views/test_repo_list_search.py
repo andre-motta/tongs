@@ -126,3 +126,59 @@ async def test_table_bindings_stay_live_while_the_filter_is_hidden(
         await settle(app)
         assert app.screen is screen
         assert screen.forge_filter is ForgeType.GITHUB
+
+
+@pytest.mark.asyncio
+async def test_host_column_appears_with_two_hosts(tmp_path: Path) -> None:
+    """Two repositories on different hosts show the Host column."""
+    gitlab_com = ForgeHost("gitlab.com", ForgeType.GITLAB, "https://gitlab.com/api/v4")
+    gitlab_ex = ForgeHost(
+        "gitlab.example.com", ForgeType.GITLAB, "https://gitlab.example.com/api/v4"
+    )
+    repos = [
+        make_repo(
+            tmp_path / "one",
+            "group/app",
+            hostname="gitlab.com",
+            forge_type=ForgeType.GITLAB,
+        ),
+        make_repo(
+            tmp_path / "two",
+            "group/app",
+            hostname="gitlab.example.com",
+            forge_type=ForgeType.GITLAB,
+        ),
+    ]
+    registry = MockForgeRegistry(
+        {
+            "gitlab.com": MockForgeClient(gitlab_com, []),
+            "gitlab.example.com": MockForgeClient(gitlab_ex, []),
+        }
+    )
+    app, _session, _cache = make_app(tmp_path, repos, registry)
+
+    async with app.run_test(size=(120, 34)) as pilot:
+        await settle(app)
+        await pilot.press("r")
+        await settle(app)
+        screen = app.screen
+        assert isinstance(screen, RepoListScreen)
+        table = screen.query_one("#repo-table", DataTable)
+        assert "host" in table.columns
+        hosts = {str(table.get_row(row.key)[2]) for row in table.ordered_rows}
+        assert hosts == {"gitlab.com", "gitlab.example.com"}
+
+
+@pytest.mark.asyncio
+async def test_host_column_stays_hidden_with_one_host(tmp_path: Path) -> None:
+    """Two repositories on the same host keep the Host column hidden."""
+    app = await _open_repo_list(tmp_path)
+
+    async with app.run_test(size=(120, 34)) as pilot:
+        await settle(app)
+        await pilot.press("r")
+        await settle(app)
+        screen = app.screen
+        assert isinstance(screen, RepoListScreen)
+        table = screen.query_one("#repo-table", DataTable)
+        assert "host" not in table.columns

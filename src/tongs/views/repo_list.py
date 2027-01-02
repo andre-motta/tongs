@@ -211,7 +211,7 @@ class RepoListScreen(Screen):
         shown = len(filtered)
         sort_label = f"[dim]sort:{self._sort_key}[/]"
         if shown == total:
-                status.update(
+            status.update(
                 f"[dim]{total} repositories[/]  [bold][{filter_label}][/]  {sort_label}"
             )
         else:
